@@ -29,8 +29,8 @@ from .finding_topics import TOPICS
 from .fix_ways import ways_for
 from .ignored import REASON_LIMIT as IGNORE_REASON_LIMIT
 from .inventory import InventoryScanner
+from .marks import GRACE_DEFAULT, GRACE_MAX, OBJECT_TYPES, mark_key
 from .marks import KINDS as MARK_KINDS
-from .marks import OBJECT_TYPES, mark_key
 from .mcp_access import short_params
 from .notes import NOTE_MAX, TARGET_MAX, TITLE_MAX, NoteError
 
@@ -166,6 +166,21 @@ MARK_SCHEMA = vol.Schema(
         vol.Optional("reason", default=""): _REASON,
         vol.Optional("days"): _DAYS,
         vol.Optional("target"): vol.All(str, vol.Length(max=255)),
+        # Hide only inside hours or while the sun is down; the same shape as the panel sends.
+        vol.Optional("window"): vol.Any(
+            None,
+            vol.Schema({vol.Required("mode"): "sun"}),
+            vol.Schema(
+                {
+                    vol.Required("mode"): "time",
+                    vol.Required("from"): vol.Match(r"^([01]\d|2[0-3]):[0-5]\d$"),
+                    vol.Required("to"): vol.Match(r"^([01]\d|2[0-3]):[0-5]\d$"),
+                }
+            ),
+        ),
+        vol.Optional("grace_minutes", default=GRACE_DEFAULT): vol.All(
+            int, vol.Range(min=0, max=GRACE_MAX)
+        ),
     }
 )
 NOTE_SCHEMA = vol.Schema(
@@ -528,6 +543,8 @@ def object_card(
                 "kind": mark.get("kind"),
                 "reason": clean_text(mark.get("reason"), REASON_SHOWN),
                 "until": mark.get("until"),
+                "window": mark.get("window"),
+                "grace_minutes": mark.get("grace") if mark.get("window") else None,
             }
             if mark
             else None
@@ -896,6 +913,8 @@ def mark(scanner: InventoryScanner, data: dict[str, Any], user: str | None) -> d
             days=data.get("days"),
             target=data.get("target"),
             by=user,
+            window=data.get("window"),
+            grace=data["grace_minutes"],
             auto_clear=bool(previous and previous.get("auto_clear")) and data["kind"] != "keep",
             via=VIA,
         )

@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+import voluptuous as vol
 
 pytest.importorskip("homeassistant")
 pytest.importorskip("pytest_homeassistant_custom_component")
@@ -759,3 +760,14 @@ def test_finding_decide_takes_the_names_of_the_panel_as_well() -> None:
         "snooze",
         "keep",
     ]
+
+
+def test_an_agent_can_give_a_mark_a_time_window() -> None:
+    base = {"action": "set", "object_type": "device", "object_id": "d", "kind": "expected_offline"}
+    night = {"mode": "time", "from": "21:00", "to": "06:00"}
+    given = mcp_api.MARK_SCHEMA({**base, "window": night, "grace_minutes": 45})
+    assert given["window"] == night and given["grace_minutes"] == 45
+    assert mcp_api.MARK_SCHEMA({**base, "window": {"mode": "sun"}})["grace_minutes"] == 30
+    assert "window" not in mcp_api.MARK_SCHEMA(base)
+    with pytest.raises(vol.Invalid):
+        mcp_api.MARK_SCHEMA({**base, "window": {"mode": "time", "from": "25:00", "to": "06:00"}})
