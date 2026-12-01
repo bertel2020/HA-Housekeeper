@@ -2,6 +2,12 @@
 
 > Deutsche Version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## 2.4.2 - 2026-12-01
+
+### Fixed
+
+- **Supervisor:** apps, host and disk use are read through Home Assistant's own Supervisor client, so Supervisor 2026.12 no longer reports a deprecated use of the Supervisor token (#56).
+
 ## 2.4.1 - 2026-12-01
 
 ### Changed

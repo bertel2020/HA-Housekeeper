@@ -2,6 +2,12 @@
 
 > English version: [CHANGELOG.md](CHANGELOG.md)
 
+## 2.4.2 - 2026-12-01
+
+### Behoben
+
+- **Supervisor:** Apps, Host und Speicherbelegung werden über den Supervisor-Client von Home Assistant gelesen; Supervisor 2026.12 meldet dadurch keine veraltete Nutzung des Supervisor-Tokens mehr (#56).
+
 ## 2.4.1 - 2026-12-01
 
 ### Geändert
