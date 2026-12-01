@@ -747,3 +747,15 @@ async def test_a_plan_for_a_change_pairs_entities_and_stays_a_preview(hass: Home
     with pytest.raises(mcp_api.McpError) as off:
         await mcp_api.run(hass, scanner, "replacement_plan", {"pairs": pairs}, None)
     assert off.value.reason == "fix_disabled"
+
+
+def test_finding_decide_takes_the_names_of_the_panel_as_well() -> None:
+    def kind(value: str) -> str:
+        return mcp_api.DECIDE_SCHEMA({"key": "k", "action": "decide", "kind": value})["kind"]
+
+    assert [kind(v) for v in ("false_alarm", "intended", "later", "keep")] == [
+        "ignore",
+        "keep",
+        "snooze",
+        "keep",
+    ]

@@ -46,6 +46,8 @@ REASON_SHOWN = 120
 DECISIONS = ("hide", "include", "only")
 VIA = "mcp"
 IGNORE_KINDS = ("ignore", "keep", "snooze")
+# The names the panel shows; an AI client may use either, the stored value stays one of IGNORE_KINDS.
+KIND_ALIASES = {"false_alarm": "ignore", "intended": "keep", "later": "snooze"}
 WRITE_WINDOW_MINUTES = 5  # the limits themselves are settings of McpStore
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
@@ -114,7 +116,9 @@ DECIDE_SCHEMA = vol.Schema(
     {
         vol.Required("key"): vol.All(str, vol.Length(min=1, max=300)),
         vol.Required("action"): vol.In(("decide", "restore")),
-        vol.Optional("kind", default="ignore"): vol.In(IGNORE_KINDS),
+        vol.Optional("kind", default="ignore"): vol.All(
+            vol.In((*IGNORE_KINDS, *KIND_ALIASES)), lambda v: KIND_ALIASES.get(v, v)
+        ),
         vol.Optional("reason", default=""): _REASON,
         vol.Optional("days"): _DAYS,
     }
