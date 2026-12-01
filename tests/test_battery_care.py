@@ -261,3 +261,31 @@ def test_a_volt_sensor_whose_kind_was_taken_back_loses_it() -> None:
     assert sensor.get("battery_kind") == "other"
     apply_battery_kinds([sensor], {})  # the choice was taken back
     assert "battery_kind" not in sensor
+
+
+def test_the_reply_of_a_type_change_keeps_the_noted_types() -> None:
+    from types import SimpleNamespace
+
+    from custom_components.ha_housekeeper.ws_care import _battery_types_reply
+
+    objects = [
+        {
+            "object_type": "entity",
+            "object_id": "sensor.a",
+            "device_id": "d1",
+            "device_class": "battery",
+        },
+        {
+            "object_type": "entity",
+            "object_id": "sensor.a_t",
+            "device_id": "d1",
+            "platform": "battery_notes",
+            "unique_id": "a_battery_type",
+            "state": "9 V",
+        },
+    ]
+    scanner = SimpleNamespace(
+        snapshot={"objects": objects},
+        batteries=SimpleNamespace(types={}, custom_types=["LR44"]),
+    )
+    assert _battery_types_reply(scanner) == {"types": {"sensor.a": "9 V"}, "custom_types": ["LR44"]}  # type: ignore[arg-type]
