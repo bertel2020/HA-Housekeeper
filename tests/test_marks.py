@@ -316,3 +316,15 @@ def test_a_hiding_mark_on_an_object_sets_mark_hides_unless_due() -> None:
     }
     apply_marks([entry, keep], [], marks, NOW)
     assert entry.get("mark_hides") and not keep.get("mark_hides")
+
+
+@pytest.mark.parametrize("kind", ["expected_offline", "seasonal", "spare", "keep"])
+@pytest.mark.parametrize("on", ["device:d1", "entity:sensor.a"])
+def test_a_device_with_such_a_mark_is_never_proposed_for_removal(kind, on) -> None:
+    objects, findings = _world()
+    apply_marks(objects, findings, {on: _mark(kind)}, NOW)
+    entities = {o["object_id"]: o for o in objects if o["object_type"] == "entity"}
+    devices = {"d1": objects[0]}
+    for action in ("remove_device", "disable_device", "forget_device"):
+        verdict = judge_action(action, "d1", entities, [], devices=devices)
+        assert verdict["verdict"] == "blocked" and "marked_keep" in verdict["reasons"], action
