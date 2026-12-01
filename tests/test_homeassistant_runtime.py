@@ -603,6 +603,11 @@ async def test_findings_can_be_hidden_by_the_user_or_by_label(hass: HomeAssistan
     assert item["marked_keep"] and item["mark"]["reason"] == "Reserve"
     assert scanner.clear_mark("entity", plain.entity_id) and "marked_keep" not in item
 
+    # A mark that ends by itself leaves a line in the activity, like one you took away.
+    scanner.marks.settle = lambda covered, now: [f"entity:{plain.entity_id}"]  # type: ignore[method-assign]
+    await scanner.async_scan()
+    assert any(e["action"] == "auto_cleared" for e in scanner.activity.view(("mark",))["items"])
+
 
 async def test_sensors_expose_counts_and_follow_scans(hass: HomeAssistant) -> None:
     """The set-up entry provides count sensors that ignore hidden findings."""

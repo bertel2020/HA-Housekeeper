@@ -2064,7 +2064,10 @@ class InventoryScanner:
         # A preliminary scan misses findings: a mark must not read that as "back".
         if "app" in self._unchecked:  # no answer from Supervisor is no sign of a running app
             covered |= {key for key in self.marks.items if key.startswith("app:")}
-        if not preliminary and self.marks.settle(covered, datetime.now(UTC)):
+        ended = [] if preliminary else self.marks.settle(covered, datetime.now(UTC))
+        if ended:
+            for key in ended:  # a mark that ended by itself leaves a line, like one you took away
+                self.activity.record("mark", "auto_cleared", datetime.now(UTC), key=key)
             self._apply_marks(objects, findings)
         step("marks_settle")
         blocked = blocked_automation_findings(automations, findings)
