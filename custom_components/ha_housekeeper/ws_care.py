@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from .auto_pause import AutoPauseError
 from .backup_health import ATTEST_KINDS, backup_health
-from .battery_care import BatteryError
+from .battery_care import BatteryError, merged_types
 from .battery_forecast import battery_forecast
 from .const import DOMAIN
 from .db_health import growth
@@ -331,10 +331,20 @@ def websocket_battery_type_set(
         connection.send_error(msg["id"], "invalid_format", f"Not accepted: {err}")
         return
     scanner.announce_changes()  # the card's shopping list follows the type
+    objects = (scanner.snapshot or {}).get("objects", [])
+    ids = [
+        o["object_id"]
+        for o in objects
+        if o["object_type"] == "entity" and o.get("device_class") == "battery"
+    ]
+    # The panel replaces its types with this: those of Battery Notes must stay in.
     connection.send_result(
         msg["id"],
         _versioned(
-            {"types": scanner.batteries.types, "custom_types": scanner.batteries.custom_types}
+            {
+                "types": merged_types(objects, ids, scanner.batteries.types),
+                "custom_types": scanner.batteries.custom_types,
+            }
         ),
     )
 

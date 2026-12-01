@@ -8,7 +8,12 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.ha_housekeeper import battery_voltage
-from custom_components.ha_housekeeper.battery_care import BatteryError, BatteryStore, noted_types
+from custom_components.ha_housekeeper.battery_care import (
+    BatteryError,
+    BatteryStore,
+    merged_types,
+    noted_types,
+)
 from custom_components.ha_housekeeper.battery_trend import DAY, build, detect_replacement
 from custom_components.ha_housekeeper.criteria import CriteriaStore
 
@@ -202,6 +207,12 @@ def test_noted_types_come_from_the_battery_notes_sensor_of_the_device() -> None:
     ]
     found = noted_types(objects, ["sensor.a_battery", "sensor.b_battery"])
     assert found == {"sensor.a_battery": "2× AAA"}
+    # Setting a type of your own must not drop the noted ones (the panel takes this reply as is).
+    own = {"sensor.b_battery": "CR2032"}
+    assert merged_types(objects, ["sensor.a_battery", "sensor.b_battery"], own) == {
+        "sensor.a_battery": "2× AAA",
+        "sensor.b_battery": "CR2032",
+    }
 
 
 def test_battery_notes_entities_never_count_as_a_battery() -> None:
