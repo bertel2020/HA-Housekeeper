@@ -2,6 +2,19 @@
 
 > Deutsche Version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## 2.4.1 - 2026-12-01
+
+### Changed
+
+- **Object notes:** a note that ends by itself (after the object is back) leaves a line in the activity.
+- **AI access:**
+  - `mark` takes a time window (hours or while the sun is down) and a grace time, like the panel.
+  - `finding_decide` also takes the names of the panel (`false_alarm`, `intended`, `later`) for the kind of decision.
+
+### Fixed
+
+- **Batteries:** after saving a battery type, the types taken from Battery Notes no longer show “Type missing” until the page is reloaded; the same goes for adding, renaming and deleting your own types.
+
 ## 2.4.0 - 2026-11-27
 
 ### New

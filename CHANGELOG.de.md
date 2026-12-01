@@ -2,6 +2,19 @@
 
 > English version: [CHANGELOG.md](CHANGELOG.md)
 
+## 2.4.1 - 2026-12-01
+
+### Geändert
+
+- **Objekt-Notizen:** eine Notiz, die von selbst endet (wenn das Objekt wieder da ist), hinterlässt eine Zeile in der Aktivität.
+- **KI-Zugriff:**
+  - `mark` nimmt ein Zeitfenster (Uhrzeiten oder bei Dunkelheit) und eine Anlaufzeit, wie das Panel.
+  - `finding_decide` nimmt für die Art der Entscheidung auch die Namen aus dem Panel (`false_alarm`, `intended`, `later`).
+
+### Behoben
+
+- **Akkus:** nach dem Speichern eines Akkutyps zeigen die aus Battery Notes übernommenen Typen nicht mehr „Typ fehlt“, bis die Seite neu geladen wird; ebenso beim Hinzufügen, Umbenennen und Löschen eigener Typen.
+
 ## 2.4.0 - 2026-11-27
 
 ### Neu
