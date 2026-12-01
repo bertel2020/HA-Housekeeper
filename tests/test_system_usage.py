@@ -250,7 +250,7 @@ async def test_the_disk_usage_of_the_supervisor_is_reused(hass: HomeAssistant, t
 
     with (
         patch.object(module, "cpu_percent", return_value=1.0),
-        patch.object(module, "supervisor_token", return_value="t"),
+        patch.object(module, "has_supervisor", return_value=True),
         patch.object(module, "supervisor_get", answer),
     ):
         await system_usage(hass)
@@ -260,6 +260,36 @@ async def test_the_disk_usage_of_the_supervisor_is_reused(hass: HomeAssistant, t
         with patch.object(module, "WALK_MIN_GAP", 0):
             await system_usage(hass, fresh=True)
         assert asked.count("/host/disks/default/usage") == 2
+
+
+async def test_the_supervisor_is_asked_through_home_assistants_client(hass: HomeAssistant) -> None:
+    """No own token over TCP; the client's names for the Supervisor API rights still count."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from custom_components.ha_housekeeper.access import classify_app
+
+    def model(**data):
+        return SimpleNamespace(to_dict=lambda: data)
+
+    client = SimpleNamespace(
+        addons=SimpleNamespace(
+            addon_info=AsyncMock(
+                return_value=model(slug="x", supervisor_api=True, supervisor_role="admin")
+            ),
+            list=AsyncMock(side_effect=ValueError("unknown stage")),
+        )
+    )
+    with (
+        patch.object(module, "has_supervisor", return_value=True),
+        patch("homeassistant.components.hassio.get_supervisor_client", return_value=client),
+    ):
+        info = await module.supervisor_get(hass, "/addons/x/info")
+        assert await module.supervisor_get(hass, "/addons") is None, "unreadable is no answer"
+    assert info is not None and info["hassio_role"] == "admin"
+    assert {"kind": "supervisor_api", "detail": "admin", "level": "high"} in classify_app(info)[
+        "access"
+    ]
 
 
 async def test_an_opened_page_gets_the_kept_sizes_at_once(hass: HomeAssistant, tmp_path) -> None:
@@ -313,7 +343,7 @@ async def test_apps_become_objects_and_a_stopped_app_is_no_problem(hass: HomeAss
         ]
     }
     with (
-        patch.object(inventory, "supervisor_token", return_value="t"),
+        patch.object(inventory, "has_supervisor", return_value=True),
         patch.object(inventory, "supervisor_get", return_value=listing),
     ):
         apps = await inventory._app_inventory(hass)
@@ -322,7 +352,7 @@ async def test_apps_become_objects_and_a_stopped_app_is_no_problem(hass: HomeAss
         ("app", "x", "stopped"),
     ]
     assert apps[1]["update_available"] is True
-    with patch.object(inventory, "supervisor_token", return_value=None):
+    with patch.object(inventory, "has_supervisor", return_value=False):
         assert await inventory._app_inventory(hass) == []
 
 

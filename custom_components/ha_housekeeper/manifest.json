@@ -9,7 +9,8 @@
     "trace",
     "automation",
     "script",
-    "blueprint"
+    "blueprint",
+    "hassio"
   ],
   "codeowners": [
     "@bertel2020"

@@ -179,7 +179,7 @@ from .signals import fire as signal_fire
 from .stale import StaleStore
 from .start_times import StartStore
 from .system_checks import goal_checks, service_checks
-from .system_usage import supervisor_get, supervisor_token
+from .system_usage import has_supervisor, supervisor_get
 from .view_counts import view_counts
 from .visits import VisitStore
 from .watch import WATCH_KINDS, WatchStore, evaluate, make_before, next_due
@@ -577,7 +577,7 @@ async def _app_inventory(
     A Supervisor that exists but does not answer is noted in ``unchecked``: the apps and what
     hangs on them were not looked at, which is not the same as "no problems".
     """
-    if not supervisor_token():
+    if not has_supervisor(hass):
         return []
     listing = await supervisor_get(hass, "/addons", timeout=APP_TIMEOUT)
     if listing is None and unchecked is not None:
@@ -1838,7 +1838,7 @@ class InventoryScanner:
                     item["hacs"] = hacs[item["domain"]]
         apps = await _app_inventory(self.hass, self._unchecked)
         self.scan_coverage.checked("registry")
-        if not supervisor_token():
+        if not has_supervisor(self.hass):
             self.scan_coverage.absent("apps", "no_supervisor")
         elif "app" in self._unchecked:
             self.scan_coverage.skipped("apps", "not_reachable")

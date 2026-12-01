@@ -208,7 +208,7 @@ async def test_apps_report_reads_every_app_and_marks_one_without_answer(
         return answers[path]
 
     with (
-        patch.object(module, "supervisor_token", return_value="t"),
+        patch.object(module, "has_supervisor", return_value=True),
         patch.object(module, "supervisor_get", fake),
     ):
         report = await module.apps_report(hass)
@@ -219,7 +219,7 @@ async def test_apps_report_reads_every_app_and_marks_one_without_answer(
     assert report["apps"][0]["name"] == "Advanced SSH" and report["apps"][0]["risk"] == "high"
     assert report["apps"][1]["checked"] is False and report["apps"][1]["risk"] is None
 
-    with patch.object(module, "supervisor_token", return_value=None):
+    with patch.object(module, "has_supervisor", return_value=False):
         assert await module.apps_report(hass) == {"available": False, "apps": []}
         result = await access_report(hass)
     assert result["apps_available"] is False and result["apps"] == []
