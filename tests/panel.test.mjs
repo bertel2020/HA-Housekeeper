@@ -4942,7 +4942,7 @@ test("the language can be set by hand, saved with the preferences, and falls bac
   assert.equal(el.lang, "en");
   el.setPref("language", "de");
   assert.equal(el.lang, "de"); assert.equal(el.t("settings"), TEXT_DE_SETTINGS);
-  assert.equal(el.sanitizePrefs({ language: "nl" }).language, "auto");
+  assert.equal(el.sanitizePrefs({ language: "xx" }).language, "auto");
   el.setPref("language", "auto");
   assert.equal(el.lang, "en");
   el.view = "settings"; el.settingsTab = "look"; el.render();
@@ -10102,7 +10102,7 @@ test("a language is chosen by pattern, plural forms pick by number, and a missin
   assert.deepEqual([1, 3, 30].map(n => pluralText(days, "ru", { days: n })), ["{days} день", "{days} дня", "{days} дней"], "the number a text names picks the form when it is not called count or n");
   assert.equal(pluralText({ one: "{name}: {days} d", other: "{name}: {days} ds" }, "en", { name: "Filter", days: 1 }), "{name}: {days} d", "a placeholder that is no number is skipped");
   const { el } = panel("de");
-  el.prefs = { ...el.prefs, language: "nl" };
+  el.prefs = { ...el.prefs, language: "xx" };
   assert.equal(el.lang, "de", "a language that is not listed is not used, Home Assistant decides");
 });
 
