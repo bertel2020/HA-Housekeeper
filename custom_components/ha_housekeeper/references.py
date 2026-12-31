@@ -27,7 +27,15 @@ from .service_check import CALLS, SERVICE_KEYS, SERVICE_SHAPE, SKIPPED_KEYS
 
 MAX_LISTED = 50  # changes and mentions kept per source in a plan; totals stay exact
 YAML_FILES = {"automation": "automations.yaml", "script": "scripts.yaml", "scene": "scenes.yaml"}
-ENERGY_PARTS = ("energy_sources", "device_consumption", "device_consumption_water")
+# The Energy preferences that name entities. Home Assistant 2027.1 keeps them as "sources" and
+# "devices"; older versions as "energy_sources" and "device_consumption*". Only the present ones are read.
+ENERGY_PARTS = (
+    "sources",
+    "devices",
+    "energy_sources",
+    "device_consumption",
+    "device_consumption_water",
+)
 # Targets that are plain identifiers and are replaced only under the key that names them.
 ID_KEYS = {"area": "area_id", "floor": "floor_id", "label": "label_id"}
 # Entities of these domains can share their name with an action, which keeps it when the entity is renamed.

@@ -705,6 +705,45 @@ async def test_storage_dashboards_and_the_energy_dashboard_are_rewritten(
         assert restored["energy_sources"][0]["flow_from"][0]["stat_energy_from"] == OLD
 
 
+async def test_the_energy_dashboard_is_rewritten_in_the_2027_1_format(hass: HomeAssistant) -> None:
+    """Home Assistant 2027.1 keeps the Energy sources under "sources" and the devices under "devices"."""
+    make_entities(hass)
+    hass.config.components.add("energy")
+    energy = SimpleNamespace(
+        data={
+            "sources": [{"resource": "electricity", "type": "meter", "stat_energy_from": OLD}],
+            "devices": [{"resource": "electricity", "stat_consumption": "sensor.other"}],
+        },
+        async_update=AsyncMock(),
+    )
+
+    async def store(update):
+        energy.data = {**energy.data, **update}
+
+    energy.async_update.side_effect = store
+
+    async def get_manager(_hass):
+        return energy
+
+    scanner = await make_scanner(hass)
+    manager, _ = fake_backup()
+    with (
+        patch("homeassistant.components.energy.data.async_get_manager", get_manager),
+        patch("homeassistant.components.backup.async_get_manager", return_value=manager),
+    ):
+        plan = await make_reference_plan(scanner, hass)
+        kinds = {s["type"]: s for s in plan["actions"][0]["sources"]}
+        assert kinds["energy"]["writable"] and kinds["energy"]["change_count"] == 1
+        await run(scanner, plan, [OLD])
+
+        update = energy.async_update.await_args.args[0]
+        assert update["sources"][0]["stat_energy_from"] == NEW
+        assert update["devices"] == [
+            {"resource": "electricity", "stat_consumption": "sensor.other"}
+        ]
+        assert "energy_sources" not in update
+
+
 async def test_yaml_dashboards_are_reported_not_rewritten(hass: HomeAssistant) -> None:
     from homeassistant.components.lovelace.const import LOVELACE_DATA
 
