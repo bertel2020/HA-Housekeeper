@@ -39,6 +39,42 @@ async def test_sub_entry_reference_hangs_on_its_device(hass: HomeAssistant, monk
     }
 
 
+async def test_options_shadow_matching_data_keys_for_entry_references(
+    hass: HomeAssistant, monkeypatch
+) -> None:
+    entry = SimpleNamespace(
+        entry_id="E",
+        domain="thermal_comfort",
+        source="user",
+        data={
+            "humidity_sensor": "sensor.old_humidity",
+            "outdoor_sensor": "sensor.old_outdoor",
+            "temperature_sensor": "sensor.only_in_data",
+        },
+        options={
+            "humidity_sensor": "sensor.new_humidity",
+            "outdoor_sensor": None,
+        },
+        subentries={},
+    )
+    scanner = InventoryScanner(hass)
+    known = {
+        "sensor.old_humidity",
+        "sensor.old_outdoor",
+        "sensor.only_in_data",
+        "sensor.new_humidity",
+    }
+    with monkeypatch.context() as local:
+        local.setattr(hass.config_entries, "async_entries", lambda *a, **k: [entry])
+        edges, _ = scanner._helper_inventory({"entity": known}, datetime.now(UTC), True)
+
+    found = {(e["source"], e["target"], e["location"], e["confidence"]) for e in edges}
+    assert found == {
+        ("config_entry:E", "entity:sensor.only_in_data", "data/temperature_sensor", "certain"),
+        ("config_entry:E", "entity:sensor.new_humidity", "options/humidity_sensor", "certain"),
+    }
+
+
 def test_list_entry_gets_its_name_only_when_it_is_sure() -> None:
     options = {
         "room_names": ["Bad", "Küche", ""],

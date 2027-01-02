@@ -1110,6 +1110,13 @@ def _missing_findings(
     return findings
 
 
+def _entry_setting_parts(entry: Any) -> list[tuple[str, dict[str, Any]]]:
+    """Effective ``(label, settings)`` pairs of a config entry; options shadow matching data keys."""
+    options = dict(entry.options)
+    data = {key: value for key, value in entry.data.items() if key not in options}
+    return [("data", data), ("options", options)]
+
+
 def _deletion_facts(old: Any) -> dict[str, str]:
     """Where an entity the registry lists as deleted came from, and when it was deleted."""
     if old is None:
@@ -4019,7 +4026,7 @@ class InventoryScanner:
                 or (old.config_entry_id is None and old.platform == entry.domain)
             )
         }
-        parts = [("data", dict(entry.data)), ("options", dict(entry.options))]
+        parts = _entry_setting_parts(entry)
         parts += [(str(s.title), dict(s.data)) for s in getattr(entry, "subentries", {}).values()]
         places: dict[str, list[dict[str, str]]] = {}
         for reference in extract_entry_references(parts, candidates, own):
@@ -4081,7 +4088,7 @@ class InventoryScanner:
                 own = {
                     e.entity_id for e in er.async_entries_for_config_entry(registry, entry.entry_id)
                 }
-                own_parts = [("data", dict(entry.data)), ("options", dict(entry.options))]
+                own_parts = _entry_setting_parts(entry)
                 references = extract_entry_references(own_parts, existing["entity"], own)
                 sources.append((f"config_entry:{entry.entry_id}", references))
                 for sub in getattr(entry, "subentries", {}).values():
