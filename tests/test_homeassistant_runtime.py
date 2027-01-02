@@ -656,6 +656,47 @@ async def test_entities_gone_from_the_settings_of_an_integration_are_found(
     assert set(scanner.observations.entry_references(entry.entry_id)) == {"sensor.fresh"}
 
 
+async def test_deleted_entity_in_data_is_not_reported_when_options_override_the_key(
+    hass: HomeAssistant,
+) -> None:
+    """Options shadow matching keys in data, so stale setup values in data are not active uses."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    registry = er.async_get(hass)
+    for name in ("old_humidity", "old_outdoor", "still_in_data", "new_humidity"):
+        registry.async_get_or_create(
+            domain="sensor", platform="matter", unique_id=name, suggested_object_id=name
+        )
+    for name in ("old_humidity", "old_outdoor", "still_in_data"):
+        registry.async_remove(f"sensor.{name}")
+
+    entry = MockConfigEntry(
+        domain="thermal_comfort",
+        title="Schlafzimmer",
+        data={
+            "humidity_sensor": "sensor.old_humidity",
+            "outdoor_sensor": "sensor.old_outdoor",
+            "backup_sensor": "sensor.still_in_data",
+        },
+        options={
+            "humidity_sensor": "sensor.new_humidity",
+            "outdoor_sensor": None,
+        },
+    )
+    entry.add_to_hass(hass)
+    scanner = InventoryScanner(hass)
+
+    snapshot = await scanner.async_scan()
+    hits = [
+        f
+        for f in snapshot["findings"]
+        if f["rule_id"] == "config_entry.missing_entity" and f["object_id"] == entry.entry_id
+    ]
+    assert [f["affected_object"] for f in hits] == ["sensor.still_in_data"]
+    assert hits[0]["evidence"][0]["locations"] == ["data/backup_sensor"]
+    assert set(scanner.observations.entry_references(entry.entry_id)) == {"sensor.new_humidity"}
+
+
 async def test_the_ignore_label_on_a_device_hides_the_findings_of_its_entities(
     hass: HomeAssistant,
 ) -> None:
